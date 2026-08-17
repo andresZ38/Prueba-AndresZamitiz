@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detalle del Template</title>
+</head>
+<body>
+    <p><a href="index.html">← Volver al Listado</a></p>
+    
+    <h1>Detalle del Template</h1>
+    
+    <div id="loading">Cargando...</div>
+    <div id="error" style="display: none; color: red;"></div>
+    
+    <div id="content" style="display: none;">
+        <h2>Información General</h2>
+        <p><strong>ID:</strong> <span id="templateId"></span></p>
+        <p><strong>Nombre:</strong> <span id="templateName"></span></p>
+        <p><strong>Archivo:</strong> <span id="templateFile"></span></p>
+        
+        <h2>Estudiantes</h2>
+        <table border="1">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nombre</th>
+                    <th>Apellido</th>
+                    <th>Segundo Apellido</th>
+                    <th>Grupo</th>
+                </tr>
+            </thead>
+            <tbody id="studentsList"></tbody>
+        </table>
+        
+        <h2>Campos (Fields)</h2>
+        <table border="1">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nombre</th>
+                    <th>Descripción</th>
+                </tr>
+            </thead>
+            <tbody id="fieldsList"></tbody>
+        </table>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8080/api';
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            loadTemplateDetail();
+        });
+        
+        function getTemplateId() {
+            const params = new URLSearchParams(window.location.search);
+            return params.get('id');
+        }
+        
+        async function loadTemplateDetail() {
+            const id = getTemplateId();
+            
+            if (!id) {
+                showError('ID de template no proporcionado');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_URL}/template/${id}`);
+                const apiResponse = await response.json();
+                
+                console.log('API Response:', apiResponse);
+                
+                if (!apiResponse.success) {
+                    throw new Error(apiResponse.message);
+                }
+                
+                displayTemplate(apiResponse.data);
+                
+            } catch (error) {
+                console.error('Error completo:', error);
+                showError(`Error: ${error.message}`);
+            }
+        }
+        
+        function displayTemplate(template) {
+            const loading = document.getElementById('loading');
+            const content = document.getElementById('content');
+            
+            if (loading) loading.style.display = 'none';
+            if (content) content.style.display = 'block';
+            
+            const templateId = document.getElementById('templateId');
+            const templateName = document.getElementById('templateName');
+            const templateFile = document.getElementById('templateFile');
+            
+            if (templateId) templateId.textContent = template.id;
+            if (templateName) templateName.textContent = template.name;
+            if (templateFile) templateFile.textContent = template.fileName;
+            
+            const studentsList = document.getElementById('studentsList');
+            if (studentsList) {
+                studentsList.innerHTML = '';
+                
+                if (template.students && template.students.length > 0) {
+                    template.students.forEach(student => {
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                            <td>${student.id}</td>
+                            <td>${student.name}</td>
+                            <td>${student.lastName}</td>
+                            <td>${student.secondLastName || ''}</td>
+                            <td>${student.groupName}</td>
+                        `;
+                        studentsList.appendChild(tr);
+                    });
+                } else {
+                    studentsList.innerHTML = '<tr><td colspan="5">No hay estudiantes</td></tr>';
+                }
+            }
+            
+            const fieldsList = document.getElementById('fieldsList');
+            if (fieldsList) {
+                fieldsList.innerHTML = '';
+                
+                if (template.fields && template.fields.length > 0) {
+                    template.fields.forEach(field => {
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                            <td>${field.id}</td>
+                            <td>${field.nombre}</td>
+                            <td>${field.descripcion}</td>
+                        `;
+                        fieldsList.appendChild(tr);
+                    });
+                } else {
+                    fieldsList.innerHTML = '<tr><td colspan="3">No hay campos definidos</td></tr>';
+                }
+            }
+        }
+        
+        function showError(message) {
+            const loading = document.getElementById('loading');
+            const error = document.getElementById('error');
+            
+            if (loading) loading.style.display = 'none';
+            if (error) {
+                error.style.display = 'block';
+                error.textContent = message;
+            }
+        }
+    </script>
+</body>
+</html>

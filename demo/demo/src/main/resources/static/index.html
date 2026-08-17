@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Listado de Templates</title>
+</head>
+<body>
+    <h1>Listado de Templates</h1>
+    
+    <div id="loading">Cargando...</div>
+    <div id="error" style="display: none; color: red;"></div>
+    
+    <div id="content" style="display: none;">
+        <table border="1">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nombre</th>
+                    <th>Archivo</th>
+                    <th>Estudiantes</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody id="templateList"></tbody>
+        </table>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8080/api';
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            loadTemplates();
+        });
+        
+        async function loadTemplates() {
+            try {
+                const response = await fetch(`${API_URL}/templates`);
+                
+                if (!response.ok) {
+                    throw new Error(`Error HTTP: ${response.status}`);
+                }
+                
+                const apiResponse = await response.json();
+                console.log('API Response:', apiResponse);
+                
+                if (!apiResponse.success) {
+                    throw new Error(apiResponse.message);
+                }
+                
+                displayTemplates(apiResponse.data);
+                
+            } catch (error) {
+                console.error('Error completo:', error);
+                showError(`Error al cargar templates: ${error.message}`);
+            }
+        }
+        
+        function displayTemplates(templates) {
+            const loading = document.getElementById('loading');
+            const content = document.getElementById('content');
+            const tbody = document.getElementById('templateList');
+            
+            if (!tbody) {
+                console.error('NO SE ENCONTRÓ templateList');
+                return;
+            }
+            
+            loading.style.display = 'none';
+            content.style.display = 'block';
+            
+            tbody.innerHTML = '';
+            
+            templates.forEach(template => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${template.id}</td>
+                    <td>${template.name}</td>
+                    <td>${template.fileName}</td>
+                    <td>${template.students}</td>
+                    <td>
+                        <button onclick="goToDetail(${template.id})">Ver Detalle</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+        
+        function showError(message) {
+            const loading = document.getElementById('loading');
+            const error = document.getElementById('error');
+            
+            if (loading) loading.style.display = 'none';
+            if (error) {
+                error.style.display = 'block';
+                error.textContent = message;
+            }
+        }
+        
+        function goToDetail(id) {
+            window.location.href = `detail.html?id=${id}`;
+        }
+    </script>
+</body>
+</html>
